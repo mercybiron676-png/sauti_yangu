@@ -59,10 +59,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',     
 ]
 
-CORS_ALLOWED_ORIGINS = os.getenv('CORS_ORIGINS', '').split(',')
 CSRF_TRUSTED_ORIGINS = [
-    o for o in os.getenv('CSRF_ORIGINS', '').split(',') if o
+    origin.strip()
+    for origin in os.environ.get("CSRF_ORIGINS", "").split(",")
+    if origin.strip()
 ]
+
 
 ROOT_URLCONF = 'config.urls'
 
