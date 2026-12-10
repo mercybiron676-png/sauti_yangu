@@ -60,6 +60,9 @@ MIDDLEWARE = [
 ]
 
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ORIGINS', '').split(',')
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.getenv('CSRF_ORIGINS', '').split(',') if o
+]
 
 ROOT_URLCONF = 'config.urls'
 
