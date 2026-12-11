@@ -144,24 +144,64 @@ def resource_list(request):
     resources = Resource.objects.filter(is_active=True)
     return Response(ResourceSerializer(resources, many=True).data)
 
+```python
 @api_view(['POST'])
 def donate(request):
     phone = str(request.data.get('phone', '')).strip()
+
     try:
         amount = int(request.data.get('amount', 0))
     except (TypeError, ValueError):
-        amount = 0
-    if not (phone.startswith('254') and len(phone) == 12 and phone.isdigit()):
-        return Response({'error': 'Use the format 2547XXXXXXXX'}, status=400)
-    if amount < 1 or amount > 70000:
-        return Response({'error': 'Enter a valid amount'}, status=400)
+        return Response(
+            {'error': 'Please enter a valid donation amount.'},
+            status=400
+        )
 
-    result = mpesa.stk_push(phone, amount)
-    if result.get('ResponseCode') == '0':
-        Donation.objects.create(
-            checkout_request_id=result['CheckoutRequestID'], amount=amount)
-        return Response({'message': 'Check your phone and enter your M-Pesa PIN.'})
-    return Response({'error': 'Could not start payment. Try again.'}, status=502)
+    # Validate phone number
+    if not (phone.startswith('254') and len(phone) == 12 and phone.isdigit()):
+        return Response(
+            {'error': 'Use the format 2547XXXXXXXX'},
+            status=400
+        )
+
+    # Validate amount
+    if amount < 1 or amount > 70000:
+        return Response(
+            {'error': 'Enter an amount between 1 and 70000.'},
+            status=400
+        )
+
+    try:
+        result = mpesa.stk_push(phone, amount)
+
+        if result.get('ResponseCode') == '0':
+            Donation.objects.create(
+                checkout_request_id=result['CheckoutRequestID'],
+                amount=amount
+            )
+
+            return Response({
+                'success': True,
+                'message': 'STK Push sent. Check your phone and enter your M-Pesa PIN.'
+            })
+
+        return Response({
+            'success': False,
+            'error': result.get(
+                'errorMessage',
+                result.get('ResponseDescription', 'Could not start payment.')
+            )
+        }, status=502)
+
+    except Exception:
+        import logging
+        logging.exception("M-Pesa donation request failed")
+
+        return Response({
+            'success': False,
+            'error': 'Payment service is temporarily unavailable. Please try again.'
+        }, status=502)
+
 
 
 @csrf_exempt
