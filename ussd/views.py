@@ -144,7 +144,7 @@ def resource_list(request):
     resources = Resource.objects.filter(is_active=True)
     return Response(ResourceSerializer(resources, many=True).data)
 
-```python
+
 @api_view(['POST'])
 def donate(request):
     phone = str(request.data.get('phone', '')).strip()
